@@ -35,7 +35,6 @@ def read_int_in_range(prompt, min_val, max_val):
             print("Input tidak boleh kosong. Masukkan angka bulat.")
             continue
 
-        # Cek apakah input valid berupa bilangan bulat (mendukung tanda minus jika perlu)
         is_valid_int = True
         if raw_value[0] == "-":
             if len(raw_value) == 1 or not raw_value[1:].isdigit():
@@ -232,3 +231,131 @@ def show_class_statistics(student_list):
     total_score = 0.0
     highest_score = -1.0
     highest_name = ""
+    lowest_score = 101.0
+    lowest_name = ""
+    passed_count = 0
+    failed_count = 0
+
+    for student in student_list:
+        _, name, assignment, midterm, final_exam, attendance = student
+        final_score = calculate_final_score(assignment, midterm, final_exam)
+        grade_code, _, status = determine_grade_and_status(final_score, attendance)
+
+        total_score += final_score
+
+        if final_score > highest_score:
+            highest_score = final_score
+            highest_name = name
+
+        if final_score < lowest_score:
+            lowest_score = final_score
+            lowest_name = name
+
+        if status == "LULUS":
+            passed_count += 1
+        else:
+            failed_count += 1
+
+        for g_idx in range(len(grade_names)):
+            if grade_names[g_idx] == grade_code:
+                grade_count[g_idx] += 1
+                break
+
+    average_score = round(total_score / total_students, 2)
+
+    distribution_parts = []
+    for g_idx in range(len(grade_names)):
+        if grade_count[g_idx] > 0:
+            distribution_parts.append(f"{grade_names[g_idx]}={grade_count[g_idx]}")
+
+    print(f"Jumlah mahasiswa : {total_students}")
+    print(f"Rata-rata kelas  : {average_score:.2f}")
+    print(f"Tertinggi        : {highest_name} ({highest_score:.2f})")
+    print(f"Terendah         : {lowest_name} ({lowest_score:.2f})")
+    print(f"Lulus            : {passed_count}")
+    print(f"Tidak lulus      : {failed_count}")
+    print("Distribusi       : " + " ".join(distribution_parts))
+
+
+def show_top_three(student_list):
+    """
+    Menampilkan peringkat 3 besar menggunakan loop berulang tanpa sort() atau sorted().
+    Mahasiswa yang mendapat E karena kehadiran tidak diikutsertakan.
+    """
+    print("\n=== PERINGKAT 3 BESAR ===")
+    eligible_entries = []
+
+    for student in student_list:
+        _, name, assignment, midterm, final_exam, attendance = student
+        final_score = calculate_final_score(assignment, midterm, final_exam)
+        grade_code, _, _ = determine_grade_and_status(final_score, attendance)
+
+        if attendance < MIN_ATTENDANCE and grade_code == "E":
+            continue
+
+        eligible_entries.append([name, final_score])
+
+    if len(eligible_entries) == 0:
+        print("Tidak ada mahasiswa yang memenuhi syarat untuk peringkat.")
+        return
+
+    rank_limit = 3 if len(eligible_entries) >= 3 else len(eligible_entries)
+    picked_indices = []
+
+    for rank in range(1, rank_limit + 1):
+        best_idx = -1
+        best_score = -1.0
+
+        for idx in range(len(eligible_entries)):
+            if idx in picked_indices:
+                continue
+            current_score = eligible_entries[idx][1]
+            if current_score > best_score:
+                best_score = current_score
+                best_idx = idx
+
+        if best_idx == -1:
+            break
+
+        picked_indices.append(best_idx)
+        best_name = eligible_entries[best_idx][0]
+        print(f"{rank}. {best_name} {best_score:.2f}")
+
+
+def show_menu():
+    """Menampilkan menu utama aplikasi."""
+    print("\n=== MENU UTAMA PENGOLAHAN NILAI ===")
+    print("1 Lihat daftar nilai")
+    print("2 Tambah mahasiswa")
+    print("3 Ubah nilai mahasiswa")
+    print("4 Cari mahasiswa")
+    print("5 Statistik kelas")
+    print("6 Peringkat 3 besar")
+    print("0 Keluar")
+
+
+def main():
+    """Menjalankan loop utama aplikasi."""
+    while True:
+        show_menu()
+        choice = read_int_in_range("Pilih menu (0-6): ", 0, 6)
+
+        if choice == 0:
+            print("Program selesai. Terima kasih.")
+            break
+        elif choice == 1:
+            display_student_table(students)
+        elif choice == 2:
+            add_student(students)
+        elif choice == 3:
+            update_student_score(students)
+        elif choice == 4:
+            search_students(students)
+        elif choice == 5:
+            show_class_statistics(students)
+        elif choice == 6:
+            show_top_three(students)
+
+
+if __name__ == "__main__":
+    main()
